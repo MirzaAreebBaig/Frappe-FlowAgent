@@ -149,13 +149,18 @@ def _maybe_snapshot_version(wf):
 
     # Fingerprint the current state. We hash the canonical JSON so equivalent
     # graphs (same keys, same order) produce the same digest.
+    # The field is `trigger_cron` — NOT `cron`. Issue #15: `wf.cron`
+    # raises AttributeError on every save because Frappe's Document class
+    # has no __getattr__ fallback that would resolve this to the real
+    # field. Keep the JSON key as "cron" for backward compatibility with
+    # any existing version digests, but read from the right attribute.
     payload = json.dumps({
         "nodes": json.loads(wf.nodes_json or "[]"),
         "edges": json.loads(wf.edges_json or "[]"),
         "trigger_type": wf.trigger_type,
         "trigger_doctype": wf.trigger_doctype,
         "trigger_event": wf.trigger_event,
-        "cron": wf.cron,
+        "cron": wf.get("trigger_cron"),
     }, sort_keys=True)
     digest = hashlib.sha1(payload.encode()).hexdigest()
 
@@ -186,7 +191,8 @@ def _maybe_snapshot_version(wf):
             "type": wf.trigger_type,
             "doctype": wf.trigger_doctype,
             "event": wf.trigger_event,
-            "cron": wf.cron,
+            # See note above re: issue #15 — the real field is trigger_cron
+            "cron": wf.get("trigger_cron"),
         })
         ver.viewport_json = wf.viewport_json or "{}"
         ver.insert(ignore_permissions=True)
