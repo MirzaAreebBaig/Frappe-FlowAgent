@@ -707,7 +707,9 @@ def restore_version(version: str):
         wf.trigger_type = trig.get("type")
         wf.trigger_doctype = trig.get("doctype") or ""
         wf.trigger_event = trig.get("event") or ""
-        wf.cron = trig.get("cron") or ""
+        # Issue #15: real field is `trigger_cron`, not `cron`. Assigning
+        # to `wf.cron` creates a phantom attribute Frappe never persists.
+        wf.trigger_cron = trig.get("cron") or ""
     wf.save()
     return {"restored": True, "workflow": wf.name}
 
